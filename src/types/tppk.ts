@@ -145,6 +145,15 @@ export interface NewPreventionProgramInput {
   description: string;
 }
 
+export interface TppkMemberInput {
+  fullName: string;
+  position: string;
+  element: TppkElement;
+  roleInTeam: TppkTeamRole;
+  dutySummary: string;
+  isActive: boolean;
+}
+
 export interface IncidentFilterOptions {
   search: string;
   status: CaseStatus | 'Semua';

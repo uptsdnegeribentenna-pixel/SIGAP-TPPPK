@@ -32,6 +32,8 @@ import {
   auth,
   createIncidentInFirestore,
   createPreventionProgramInFirestore,
+  createTppkMemberInFirestore,
+  deleteTppkMemberInFirestore,
   ensureUserProfile,
   fetchSchoolContentFromFirestore,
   fetchTppkWorkspaceData,
@@ -39,9 +41,11 @@ import {
   isBootstrappedAdmin,
   saveSchoolContentToFirestore,
   seedSchoolDataInFirestore,
+  seedTppkMembersIfMissingInFirestore,
   signInWithGoogle,
   signOutUser,
   updatePreventionProgramStatusInFirestore,
+  updateTppkMemberInFirestore,
 } from './services/firebase';
 import type {
   IncidentActionLog,
@@ -53,6 +57,7 @@ import type {
   ProgramStatus,
   SchoolSiteContent,
   TppkMember,
+  TppkMemberInput,
 } from './types/tppk';
 import {
   DEFAULT_SCHOOL_CONTENT,
@@ -548,6 +553,83 @@ export default function App() {
     saveLocalSiteContent(nextContent);
   };
 
+  const handleCreateMember = async (input: TppkMemberInput): Promise<void> => {
+    if (!canManageContent) {
+      throw new Error('Hanya Admin sekolah yang dapat menambah anggota TPPK.');
+    }
+    if (user && isAdminUser) {
+      await seedTppkMembersIfMissingInFirestore(user.uid, members);
+      const created = await createTppkMemberInFirestore(user.uid, input);
+      setMembers((prev) => [...prev, created]);
+      return;
+    }
+    const createdLocal: TppkMember = {
+      id: `mem_local_${Date.now()}`,
+      fullName: sanitizeText(input.fullName, FIELD_LIMITS.memberNameMax),
+      position: sanitizeText(input.position, FIELD_LIMITS.memberPositionMax),
+      element: input.element,
+      roleInTeam: input.roleInTeam,
+      dutySummary: sanitizeText(input.dutySummary, FIELD_LIMITS.memberDutyMax),
+      isActive: Boolean(input.isActive),
+      isPublic: true,
+      createdByUid: user?.uid || 'local-tppk',
+    };
+    setMembers((prev) => [...prev, createdLocal]);
+  };
+
+  const handleUpdateMember = async (
+    memberId: string,
+    input: TppkMemberInput
+  ): Promise<void> => {
+    if (!canManageContent) {
+      throw new Error('Hanya Admin sekolah yang dapat mengubah data anggota TPPK.');
+    }
+    if (user && isAdminUser) {
+      await seedTppkMembersIfMissingInFirestore(user.uid, members);
+      const updated = await updateTppkMemberInFirestore(
+        user.uid,
+        memberId,
+        input
+      );
+      setMembers((prev) =>
+        prev.map((m) => (m.id === memberId ? updated : m))
+      );
+      return;
+    }
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId
+          ? {
+              ...m,
+              fullName: sanitizeText(input.fullName, FIELD_LIMITS.memberNameMax),
+              position: sanitizeText(
+                input.position,
+                FIELD_LIMITS.memberPositionMax
+              ),
+              element: input.element,
+              roleInTeam: input.roleInTeam,
+              dutySummary: sanitizeText(
+                input.dutySummary,
+                FIELD_LIMITS.memberDutyMax
+              ),
+              isActive: Boolean(input.isActive),
+            }
+          : m
+      )
+    );
+  };
+
+  const handleDeleteMember = async (memberId: string): Promise<void> => {
+    if (!canManageContent) {
+      throw new Error('Hanya Admin sekolah yang dapat menghapus data anggota TPPK.');
+    }
+    if (user && isAdminUser) {
+      await seedTppkMembersIfMissingInFirestore(user.uid, members);
+      await deleteTppkMemberInFirestore(memberId);
+    }
+    setMembers((prev) => prev.filter((m) => m.id !== memberId));
+  };
+
   const navigateTo = (tab: NavTab) => {
     if (tab === 'konten' && !canManageContent) {
       return;
@@ -909,8 +991,12 @@ export default function App() {
               programs={programs}
               members={members}
               siteContent={siteContent}
+              canManageTppk={canManageContent}
               onCreateProgram={handleCreateProgram}
               onUpdateProgramStatus={handleUpdateProgramStatus}
+              onCreateMember={handleCreateMember}
+              onUpdateMember={handleUpdateMember}
+              onDeleteMember={handleDeleteMember}
             />
           )}
 

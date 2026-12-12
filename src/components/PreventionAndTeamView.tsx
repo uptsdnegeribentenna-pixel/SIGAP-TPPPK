@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   Calendar,
+  Check,
   HeartHandshake,
+  Pencil,
   Phone,
   Plus,
   ShieldCheck,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -14,12 +17,18 @@ import type {
   ProgramCategory,
   ProgramStatus,
   SchoolSiteContent,
+  TppkElement,
   TppkMember,
+  TppkMemberInput,
+  TppkTeamRole,
 } from '../types/tppk';
 import {
   FIELD_LIMITS,
   SCHOOL_NAME,
+  TPPK_ELEMENTS,
+  TPPK_TEAM_ROLES,
   validatePreventionProgramInput,
+  validateTppkMemberInput,
 } from '../utils/tppkLogic';
 import { ProgramStatusIndicator } from './StatusText';
 
@@ -27,11 +36,15 @@ interface PreventionAndTeamViewProps {
   programs: PreventionProgram[];
   members: TppkMember[];
   siteContent: SchoolSiteContent;
+  canManageTppk: boolean;
   onCreateProgram: (input: NewPreventionProgramInput) => Promise<void>;
   onUpdateProgramStatus: (
     programId: string,
     status: ProgramStatus
   ) => Promise<void>;
+  onCreateMember: (input: TppkMemberInput) => Promise<void>;
+  onUpdateMember: (memberId: string, input: TppkMemberInput) => Promise<void>;
+  onDeleteMember: (memberId: string) => Promise<void>;
 }
 
 const PROGRAM_CATEGORIES: ProgramCategory[] = [
@@ -42,20 +55,53 @@ const PROGRAM_CATEGORIES: ProgramCategory[] = [
   'Kampanye Sekolah Aman',
 ];
 
+const EMPTY_MEMBER_FORM: TppkMemberInput = {
+  fullName: '',
+  position: '',
+  element: 'Pendidik / Guru',
+  roleInTeam: 'Anggota',
+  dutySummary: '',
+  isActive: true,
+};
+
 export function PreventionAndTeamView({
   programs,
   members,
   siteContent,
+  canManageTppk,
   onCreateProgram,
   onUpdateProgramStatus,
+  onCreateMember,
+  onUpdateMember,
+  onDeleteMember,
 }: PreventionAndTeamViewProps) {
   const [activeTab, setActiveTab] = useState<'pencegahan' | 'tim'>('pencegahan');
   const [showAddForm, setShowAddForm] = useState(false);
   const [counselingImgFailed, setCounselingImgFailed] = useState(false);
 
+  // TPPK Team Edit Menu state
+  const [isEditingTeam, setIsEditingTeam] = useState(false);
+  const [showAddMemberForm, setShowAddMemberForm] = useState(false);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [memberForm, setMemberForm] = useState<TppkMemberInput>(EMPTY_MEMBER_FORM);
+  const [memberErrors, setMemberErrors] = useState<Record<string, string>>({});
+  const [memberSubmitting, setMemberSubmitting] = useState(false);
+  const [memberActionError, setMemberActionError] = useState('');
+  const [memberNotice, setMemberNotice] = useState('');
+
   useEffect(() => {
     setCounselingImgFailed(false);
   }, [siteContent.counselingPhotoUrl]);
+
+  useEffect(() => {
+    if (!canManageTppk) {
+      setIsEditingTeam(false);
+      setShowAddMemberForm(false);
+      setEditingMemberId(null);
+      setConfirmDeleteId(null);
+    }
+  }, [canManageTppk]);
 
   const [form, setForm] = useState<NewPreventionProgramInput>({
     title: '',
@@ -94,6 +140,275 @@ export function PreventionAndTeamView({
       setSubmitting(false);
     }
   };
+
+  const openAddMemberForm = () => {
+    setIsEditingTeam(true);
+    setEditingMemberId(null);
+    setConfirmDeleteId(null);
+    setMemberForm(EMPTY_MEMBER_FORM);
+    setMemberErrors({});
+    setMemberActionError('');
+    setMemberNotice('');
+    setShowAddMemberForm(true);
+  };
+
+  const openEditMemberForm = (member: TppkMember) => {
+    setIsEditingTeam(true);
+    setShowAddMemberForm(false);
+    setConfirmDeleteId(null);
+    setEditingMemberId(member.id);
+    setMemberForm({
+      fullName: member.fullName,
+      position: member.position,
+      element: member.element,
+      roleInTeam: member.roleInTeam,
+      dutySummary: member.dutySummary,
+      isActive: member.isActive,
+    });
+    setMemberErrors({});
+    setMemberActionError('');
+    setMemberNotice('');
+  };
+
+  const closeMemberForm = () => {
+    setShowAddMemberForm(false);
+    setEditingMemberId(null);
+    setMemberErrors({});
+    setMemberActionError('');
+  };
+
+  const handleToggleEditTeam = () => {
+    setIsEditingTeam((prev) => {
+      const next = !prev;
+      if (!next) {
+        setShowAddMemberForm(false);
+        setEditingMemberId(null);
+        setConfirmDeleteId(null);
+        setMemberErrors({});
+        setMemberActionError('');
+      }
+      return next;
+    });
+  };
+
+  const handleSaveNewMember = async (e: FormEvent) => {
+    e.preventDefault();
+    const validation = validateTppkMemberInput(memberForm);
+    if (!validation.valid) {
+      setMemberErrors(validation.errors);
+      return;
+    }
+    setMemberErrors({});
+    setMemberActionError('');
+    setMemberSubmitting(true);
+    try {
+      await onCreateMember(memberForm);
+      setShowAddMemberForm(false);
+      setMemberForm(EMPTY_MEMBER_FORM);
+      setMemberNotice('Anggota TPPK baru berhasil ditambahkan.');
+    } catch (err) {
+      setMemberActionError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menyimpan anggota TPPK baru.'
+      );
+    } finally {
+      setMemberSubmitting(false);
+    }
+  };
+
+  const handleSaveEditedMember = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingMemberId) return;
+    const validation = validateTppkMemberInput(memberForm);
+    if (!validation.valid) {
+      setMemberErrors(validation.errors);
+      return;
+    }
+    setMemberErrors({});
+    setMemberActionError('');
+    setMemberSubmitting(true);
+    try {
+      await onUpdateMember(editingMemberId, memberForm);
+      setEditingMemberId(null);
+      setMemberForm(EMPTY_MEMBER_FORM);
+      setMemberNotice('Data anggota TPPK berhasil diperbarui.');
+    } catch (err) {
+      setMemberActionError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memperbarui data anggota TPPK.'
+      );
+    } finally {
+      setMemberSubmitting(false);
+    }
+  };
+
+  const handleConfirmDeleteMember = async (memberId: string) => {
+    setMemberActionError('');
+    setMemberSubmitting(true);
+    try {
+      await onDeleteMember(memberId);
+      setConfirmDeleteId(null);
+      if (editingMemberId === memberId) {
+        setEditingMemberId(null);
+      }
+      setMemberNotice('Data anggota TPPK berhasil dihapus.');
+    } catch (err) {
+      setMemberActionError(
+        err instanceof Error ? err.message : 'Gagal menghapus anggota TPPK.'
+      );
+    } finally {
+      setMemberSubmitting(false);
+    }
+  };
+
+  const renderMemberFormFields = (idPrefix: string) => (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`${idPrefix}-fullName`}
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Nama Lengkap & Gelar <span className="text-red-600">*</span>
+          </label>
+          <input
+            id={`${idPrefix}-fullName`}
+            type="text"
+            value={memberForm.fullName}
+            onChange={(e) =>
+              setMemberForm((prev) => ({ ...prev, fullName: e.target.value }))
+            }
+            maxLength={FIELD_LIMITS.memberNameMax}
+            placeholder="Contoh: Ibu Hj. Nurhayati, S.Pd"
+            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
+          />
+          {memberErrors.fullName && (
+            <p className="text-xs text-red-600">{memberErrors.fullName}</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`${idPrefix}-position`}
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Jabatan di Sekolah <span className="text-red-600">*</span>
+          </label>
+          <input
+            id={`${idPrefix}-position`}
+            type="text"
+            value={memberForm.position}
+            onChange={(e) =>
+              setMemberForm((prev) => ({ ...prev, position: e.target.value }))
+            }
+            maxLength={FIELD_LIMITS.memberPositionMax}
+            placeholder="Contoh: Guru Kelas VI & Koordinator Kesiswaan"
+            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
+          />
+          {memberErrors.position && (
+            <p className="text-xs text-red-600">{memberErrors.position}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`${idPrefix}-element`}
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Unsur Keanggotaan
+          </label>
+          <select
+            id={`${idPrefix}-element`}
+            value={memberForm.element}
+            onChange={(e) =>
+              setMemberForm((prev) => ({
+                ...prev,
+                element: e.target.value as TppkElement,
+              }))
+            }
+            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
+          >
+            {TPPK_ELEMENTS.map((el) => (
+              <option key={el} value={el}>
+                {el}
+              </option>
+            ))}
+          </select>
+          {memberErrors.element && (
+            <p className="text-xs text-red-600">{memberErrors.element}</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`${idPrefix}-roleInTeam`}
+            className="block text-xs font-semibold text-slate-700"
+          >
+            Peran di Tim TPPK
+          </label>
+          <select
+            id={`${idPrefix}-roleInTeam`}
+            value={memberForm.roleInTeam}
+            onChange={(e) =>
+              setMemberForm((prev) => ({
+                ...prev,
+                roleInTeam: e.target.value as TppkTeamRole,
+              }))
+            }
+            className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
+          >
+            {TPPK_TEAM_ROLES.map((role) => (
+              <option key={role} value={role}>
+                {role}
+              </option>
+            ))}
+          </select>
+          {memberErrors.roleInTeam && (
+            <p className="text-xs text-red-600">{memberErrors.roleInTeam}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label
+          htmlFor={`${idPrefix}-dutySummary`}
+          className="block text-xs font-semibold text-slate-700"
+        >
+          Ringkasan Tugas & Tanggung Jawab <span className="text-red-600">*</span>
+        </label>
+        <textarea
+          id={`${idPrefix}-dutySummary`}
+          rows={3}
+          value={memberForm.dutySummary}
+          onChange={(e) =>
+            setMemberForm((prev) => ({ ...prev, dutySummary: e.target.value }))
+          }
+          maxLength={FIELD_LIMITS.memberDutyMax}
+          placeholder="Uraikan peran anggota dalam pencegahan, penanganan, atau pendampingan..."
+          className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
+        />
+        {memberErrors.dutySummary && (
+          <p className="text-xs text-red-600">{memberErrors.dutySummary}</p>
+        )}
+      </div>
+
+      <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={memberForm.isActive}
+          onChange={(e) =>
+            setMemberForm((prev) => ({ ...prev, isActive: e.target.checked }))
+          }
+          className="w-4 h-4 rounded border-slate-300 text-teal-700 focus:ring-teal-700"
+        />
+        <span>Anggota Aktif Menjabat</span>
+      </label>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -150,6 +465,40 @@ export function PreventionAndTeamView({
               </>
             )}
           </button>
+        )}
+
+        {activeTab === 'tim' && canManageTppk && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleEditTeam}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                isEditingTeam
+                  ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              {isEditingTeam ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Selesai Edit</span>
+                </>
+              ) : (
+                <>
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit Data TPPK</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={openAddMemberForm}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Anggota</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -421,38 +770,235 @@ export function PreventionAndTeamView({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <Users className="w-5 h-5 text-teal-700" />
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  Tim Pencegahan dan Penanganan Kekerasan (TPPK)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Susunan pelaksana resmi {SCHOOL_NAME} unsur pendidik, tenaga kependidikan, dan komite sekolah
-                </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Users className="w-5 h-5 text-teal-700 shrink-0" />
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Tim Pencegahan dan Penanganan Kekerasan (TPPK)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Susunan pelaksana resmi {SCHOOL_NAME} unsur pendidik, tenaga kependidikan, dan komite sekolah
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100">
-              {members.map((member) => (
-                <div key={member.id} className="py-4 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-slate-900">
-                      {member.fullName}
-                    </h3>
-                    <span className="text-xs font-semibold text-teal-800">
-                      {member.roleInTeam}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    {member.position} · Unsur {member.element}
-                  </p>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    {member.dutySummary}
-                  </p>
+            {memberNotice && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-teal-900 bg-teal-50 border border-teal-200 rounded-lg"
+              >
+                <span>{memberNotice}</span>
+                <button
+                  type="button"
+                  aria-label="Tutup pemberitahuan"
+                  onClick={() => setMemberNotice('')}
+                  className="text-teal-700 hover:text-teal-900"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {memberActionError && (
+              <div
+                role="alert"
+                className="px-4 py-2.5 text-xs font-medium text-red-800 bg-red-50 border border-red-200 rounded-lg"
+              >
+                {memberActionError}
+              </div>
+            )}
+
+            {showAddMemberForm && canManageTppk && (
+              <form
+                onSubmit={handleSaveNewMember}
+                className="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Tambah Anggota Tim TPPK
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={closeMemberForm}
+                    className="p-1 text-slate-500 hover:text-slate-800"
+                    aria-label="Tutup formulir tambah anggota"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-              ))}
-            </div>
+
+                {renderMemberFormFields('add-member')}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeMemberForm}
+                    className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={memberSubmitting}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60"
+                  >
+                    {memberSubmitting ? 'Menyimpan...' : 'Simpan Anggota'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {members.length === 0 ? (
+              <div className="py-8 text-center space-y-2 border border-dashed border-slate-200 rounded-xl">
+                <p className="text-sm text-slate-600">
+                  Belum ada data anggota TPPK yang tercatat.
+                </p>
+                {canManageTppk && (
+                  <button
+                    type="button"
+                    onClick={openAddMemberForm}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Tambah Anggota Pertama</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {members.map((member) => {
+                  const isEditingThis =
+                    canManageTppk && editingMemberId === member.id;
+                  const isConfirmingDelete =
+                    canManageTppk && confirmDeleteId === member.id;
+
+                  if (isEditingThis) {
+                    return (
+                      <form
+                        key={member.id}
+                        onSubmit={handleSaveEditedMember}
+                        className="py-4 space-y-4"
+                      >
+                        <div className="p-4 sm:p-5 bg-slate-50 border border-teal-200 rounded-xl space-y-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900">
+                              Edit Data Anggota TPPK
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={closeMemberForm}
+                              className="p-1 text-slate-500 hover:text-slate-800"
+                              aria-label="Tutup editor anggota"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          {renderMemberFormFields(`edit-${member.id}`)}
+
+                          <div className="flex justify-end gap-2 pt-2">
+                            <button
+                              type="button"
+                              onClick={closeMemberForm}
+                              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={memberSubmitting}
+                              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60"
+                            >
+                              {memberSubmitting
+                                ? 'Menyimpan...'
+                                : 'Simpan Perubahan'}
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    );
+                  }
+
+                  return (
+                    <div key={member.id} className="py-4 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            {member.fullName}
+                          </h3>
+                          {!member.isActive && (
+                            <span className="text-xs font-medium text-slate-500">
+                              (Nonaktif)
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs font-semibold text-teal-800">
+                            {member.roleInTeam}
+                          </span>
+                          {canManageTppk && isEditingTeam && (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditMemberForm(member)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(member.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 rounded-md hover:bg-red-100 transition-colors"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Hapus</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {member.position} · Unsur {member.element}
+                      </p>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {member.dutySummary}
+                      </p>
+
+                      {isConfirmingDelete && (
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-red-50 border border-red-200 rounded-lg">
+                          <span className="text-xs font-medium text-red-900">
+                            Hapus {member.fullName} dari struktur TPPK?
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              disabled={memberSubmitting}
+                              className="px-3 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleConfirmDeleteMember(member.id)
+                              }
+                              disabled={memberSubmitting}
+                              className="px-3 py-1 text-xs font-semibold text-white bg-red-700 rounded-md hover:bg-red-800 disabled:opacity-60"
+                            >
+                              {memberSubmitting ? 'Menghapus...' : 'Ya, Hapus'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <aside className="lg:col-span-4 space-y-5">
@@ -487,3 +1033,4 @@ export function PreventionAndTeamView({
     </div>
   );
 }
+

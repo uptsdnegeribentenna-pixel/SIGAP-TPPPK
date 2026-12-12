@@ -16,6 +16,7 @@ import {
   validateIncidentInput,
   validatePreventionProgramInput,
   validateSchoolContentInput,
+  validateTppkMemberInput,
 } from './tppkLogic';
 import type { IncidentReport, PreventionProgram } from '../types/tppk';
 
@@ -231,5 +232,31 @@ test('validateSchoolContentInput accepts default content and rejects empty text 
   assert.equal(isAllowedPhotoSource('https://example.com/foto.png'), true);
   assert.equal(isAllowedPhotoSource('data:text/html;base64,PGI+'), false);
   assert.equal(splitParagraphs('Paragraf satu\n\nParagraf dua').length, 2);
+});
+
+test('validateTppkMemberInput validates TPPK member fields according to blueprint bounds', () => {
+  const valid = validateTppkMemberInput({
+    fullName: 'Ibu Hj. Nurhayati, S.Pd',
+    position: 'Guru Kelas VI & Koordinator Kesiswaan',
+    element: 'Pendidik / Guru',
+    roleInTeam: 'Ketua TPPK',
+    dutySummary: 'Memimpin koordinasi pencegahan dan penanganan kasus di sekolah.',
+    isActive: true,
+  });
+  assert.equal(valid.valid, true);
+  assert.deepEqual(valid.errors, {});
+
+  const invalid = validateTppkMemberInput({
+    fullName: 'Ab',
+    position: 'Gr',
+    element: 'Pendidik / Guru',
+    roleInTeam: 'Anggota',
+    dutySummary: 'OK',
+    isActive: false,
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.fullName);
+  assert.ok(invalid.errors.position);
+  assert.ok(invalid.errors.dutySummary);
 });
 

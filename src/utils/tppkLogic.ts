@@ -7,6 +7,9 @@ import type {
   NewPreventionProgramInput,
   PreventionProgram,
   SchoolSiteContent,
+  TppkElement,
+  TppkMemberInput,
+  TppkTeamRole,
   UrgencyLevel,
   ViolenceCategory,
 } from '../types/tppk';
@@ -38,6 +41,20 @@ export const CASE_STATUS_PIPELINE: CaseStatus[] = [
   'Pemulihan & Selesai',
 ];
 
+export const TPPK_ELEMENTS: TppkElement[] = [
+  'Pendidik / Guru',
+  'Komite Sekolah / Orang Tua',
+  'Tenaga Kependidikan',
+];
+
+export const TPPK_TEAM_ROLES: TppkTeamRole[] = [
+  'Ketua TPPK',
+  'Sekretaris',
+  'Koordinator Pencegahan',
+  'Koordinator Penanganan',
+  'Anggota',
+];
+
 // Blueprint-synchronized volumetric limits
 export const FIELD_LIMITS = {
   titleMin: 5,
@@ -61,6 +78,12 @@ export const FIELD_LIMITS = {
   programAudienceMax: 120,
   programDescMin: 10,
   programDescMax: 1200,
+  memberNameMin: 3,
+  memberNameMax: 120,
+  memberPositionMin: 3,
+  memberPositionMax: 120,
+  memberDutyMin: 5,
+  memberDutyMax: 500,
 } as const;
 
 export const TICKET_CODE_REGEX = /^TPPK-[0-9]{4}-[0-9]{4}$/;
@@ -171,6 +194,47 @@ export function validatePreventionProgramInput(input: NewPreventionProgramInput)
   }
   if (input.description.trim().length < FIELD_LIMITS.programDescMin) {
     errors.description = `Deskripsi program minimal ${FIELD_LIMITS.programDescMin} karakter.`;
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+export function validateTppkMemberInput(input: TppkMemberInput): {
+  valid: boolean;
+  errors: Record<string, string>;
+} {
+  const errors: Record<string, string> = {};
+
+  const fullName = input.fullName.trim();
+  if (fullName.length < FIELD_LIMITS.memberNameMin) {
+    errors.fullName = `Nama lengkap minimal ${FIELD_LIMITS.memberNameMin} karakter.`;
+  } else if (fullName.length > FIELD_LIMITS.memberNameMax) {
+    errors.fullName = `Nama lengkap maksimal ${FIELD_LIMITS.memberNameMax} karakter.`;
+  }
+
+  const position = input.position.trim();
+  if (position.length < FIELD_LIMITS.memberPositionMin) {
+    errors.position = `Jabatan di sekolah minimal ${FIELD_LIMITS.memberPositionMin} karakter.`;
+  } else if (position.length > FIELD_LIMITS.memberPositionMax) {
+    errors.position = `Jabatan di sekolah maksimal ${FIELD_LIMITS.memberPositionMax} karakter.`;
+  }
+
+  if (!TPPK_ELEMENTS.includes(input.element)) {
+    errors.element = 'Pilih unsur keanggotaan yang valid.';
+  }
+
+  if (!TPPK_TEAM_ROLES.includes(input.roleInTeam)) {
+    errors.roleInTeam = 'Pilih peran di tim TPPK yang valid.';
+  }
+
+  const dutySummary = input.dutySummary.trim();
+  if (dutySummary.length < FIELD_LIMITS.memberDutyMin) {
+    errors.dutySummary = `Ringkasan tugas minimal ${FIELD_LIMITS.memberDutyMin} karakter.`;
+  } else if (dutySummary.length > FIELD_LIMITS.memberDutyMax) {
+    errors.dutySummary = `Ringkasan tugas maksimal ${FIELD_LIMITS.memberDutyMax} karakter.`;
   }
 
   return {

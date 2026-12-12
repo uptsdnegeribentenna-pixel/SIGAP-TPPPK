@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -34,6 +35,7 @@ import type {
   ProgramStatus,
   SchoolSiteContent,
   TppkMember,
+  TppkMemberInput,
 } from '../types/tppk';
 import {
   ADMIN_EMAIL,
@@ -579,6 +581,135 @@ export async function updatePreventionProgramStatusInFirestore(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function createTppkMemberInFirestore(
+  uid: string,
+  input: TppkMemberInput
+): Promise<TppkMember> {
+  const memberId = `mem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `tppkMembers/${memberId}`;
+
+  const sanitized = {
+    fullName: sanitizeText(input.fullName, FIELD_LIMITS.memberNameMax),
+    position: sanitizeText(input.position, FIELD_LIMITS.memberPositionMax),
+    element: input.element,
+    roleInTeam: input.roleInTeam,
+    dutySummary: sanitizeText(input.dutySummary, FIELD_LIMITS.memberDutyMax),
+    isActive: Boolean(input.isActive),
+    isPublic: true,
+  };
+
+  try {
+    await setDoc(doc(db, 'tppkMembers', memberId), {
+      ...sanitized,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      id: memberId,
+      ...sanitized,
+      createdByUid: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateTppkMemberInFirestore(
+  uid: string,
+  memberId: string,
+  input: TppkMemberInput
+): Promise<TppkMember> {
+  const path = `tppkMembers/${memberId}`;
+  const memberRef = doc(db, 'tppkMembers', memberId);
+
+  const sanitized = {
+    fullName: sanitizeText(input.fullName, FIELD_LIMITS.memberNameMax),
+    position: sanitizeText(input.position, FIELD_LIMITS.memberPositionMax),
+    element: input.element,
+    roleInTeam: input.roleInTeam,
+    dutySummary: sanitizeText(input.dutySummary, FIELD_LIMITS.memberDutyMax),
+    isActive: Boolean(input.isActive),
+    isPublic: true,
+  };
+
+  try {
+    const snap = await getDoc(memberRef);
+    if (snap.exists()) {
+      await updateDoc(memberRef, {
+        ...sanitized,
+        updatedAt: serverTimestamp(),
+      });
+      const existingData = snap.data();
+      return {
+        id: memberId,
+        ...sanitized,
+        createdByUid: String(existingData.createdByUid || uid),
+      };
+    }
+
+    await setDoc(memberRef, {
+      ...sanitized,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      id: memberId,
+      ...sanitized,
+      createdByUid: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteTppkMemberInFirestore(
+  memberId: string
+): Promise<void> {
+  const path = `tppkMembers/${memberId}`;
+  const memberRef = doc(db, 'tppkMembers', memberId);
+  try {
+    const snap = await getDoc(memberRef);
+    if (snap.exists()) {
+      await deleteDoc(memberRef);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedTppkMembersIfMissingInFirestore(
+  uid: string,
+  members: TppkMember[]
+): Promise<void> {
+  const path = 'tppkMembers';
+  try {
+    const existing = await getDocs(query(collection(db, 'tppkMembers'), limit(1)));
+    if (!existing.empty) {
+      return;
+    }
+    const batch = writeBatch(db);
+    for (const mem of members.slice(0, 10)) {
+      batch.set(doc(db, 'tppkMembers', mem.id), {
+        fullName: sanitizeText(mem.fullName, FIELD_LIMITS.memberNameMax),
+        position: sanitizeText(mem.position, FIELD_LIMITS.memberPositionMax),
+        element: mem.element,
+        roleInTeam: mem.roleInTeam,
+        dutySummary: sanitizeText(mem.dutySummary, FIELD_LIMITS.memberDutyMax),
+        isActive: Boolean(mem.isActive),
+        isPublic: true,
+        createdByUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
