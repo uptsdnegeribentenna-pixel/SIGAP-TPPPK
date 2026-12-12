@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix SIGAP TPPK — UPT SD Negeri 029 Bentenna",
+  "description": "Sistem Manajemen, Pelaporan, dan Penanggulangan Tindak Kekerasan di Sekolah (TPPK) untuk UPT SD Negeri 029 Bentenna.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

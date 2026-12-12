@@ -1,0 +1,564 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Publicly scoped user profile without PII for TPPK UPT SD Negeri 029 Bentenna.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "tppk", "guru", "pelapor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII storage for authenticated users.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Trusted admin allowlist entry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "IncidentReport": {
+      "title": "IncidentReport",
+      "description": "Laporan insiden tindak kekerasan di lingkungan UPT SD Negeri 029 Bentenna.",
+      "type": "object",
+      "properties": {
+        "ticketCode": {
+          "type": "string",
+          "minLength": 14,
+          "maxLength": 24,
+          "pattern": "^TPPK-[0-9]{4}-[0-9]{4}$"
+        },
+        "trackingPin": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[0-9]{4,8}$"
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterRole": {
+          "type": "string",
+          "enum": ["Siswa", "Orang Tua / Wali", "Guru / Staf", "Saksi / Masyarakat"]
+        },
+        "isConfidential": {
+          "type": "boolean"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Kekerasan Fisik",
+            "Kekerasan Psikis",
+            "Perundungan (Bullying)",
+            "Kekerasan Seksual",
+            "Diskriminasi & Intoleransi",
+            "Kebijakan Kekerasan"
+          ]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Rendah", "Sedang", "Tinggi", "Darurat"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Diterima",
+            "Verifikasi & Triase",
+            "Pemeriksaan & Pendampingan",
+            "Rekomendasi & Sanksi",
+            "Pemulihan & Selesai"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 3000
+        },
+        "location": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "incidentDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "victimInfo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "allegedPerpetratorInfo": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "assignedToName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "recoveryPlan": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketCode",
+        "trackingPin",
+        "reporterUid",
+        "reporterRole",
+        "isConfidential",
+        "reporterName",
+        "category",
+        "urgency",
+        "status",
+        "title",
+        "description",
+        "location",
+        "incidentDate",
+        "victimInfo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IncidentActionLog": {
+      "title": "IncidentActionLog",
+      "description": "Riwayat tindak lanjut, mediasi, konseling, dan penanganan oleh TPPK.",
+      "type": "object",
+      "properties": {
+        "incidentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "Penerimaan Laporan",
+            "Triase & Asesmen",
+            "Konseling & Pendampingan",
+            "Mediasi / Klarifikasi",
+            "Keputusan & Sanksi Edukatif",
+            "Pemulihan & Monitoring"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "statusAfter": {
+          "type": "string",
+          "enum": [
+            "Diterima",
+            "Verifikasi & Triase",
+            "Pemeriksaan & Pendampingan",
+            "Rekomendasi & Sanksi",
+            "Pemulihan & Selesai"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "incidentId",
+        "authorUid",
+        "authorName",
+        "actionType",
+        "notes",
+        "statusAfter",
+        "createdAt"
+      ]
+    },
+    "PreventionProgram": {
+      "title": "PreventionProgram",
+      "description": "Program pencegahan kekerasan dan penguatan iklim aman di UPT SD Negeri 029 Bentenna.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Sosialisasi Anti-Perundungan",
+            "Pelatihan Guru & Staf",
+            "Konseling & Kesehatan Mental",
+            "Parenting & Komite Sekolah",
+            "Kampanye Sekolah Aman"
+          ]
+        },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "scheduleDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 32,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "coordinator": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Terjadwal", "Berjalan", "Selesai"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "targetAudience",
+        "scheduleDate",
+        "coordinator",
+        "status",
+        "description",
+        "isPublic",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TppkMember": {
+      "title": "TppkMember",
+      "description": "Anggota Tim Pencegahan dan Penanganan Kekerasan (TPPK) UPT SD Negeri 029 Bentenna.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "position": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "element": {
+          "type": "string",
+          "enum": [
+            "Pendidik / Guru",
+            "Komite Sekolah / Orang Tua",
+            "Tenaga Kependidikan"
+          ]
+        },
+        "roleInTeam": {
+          "type": "string",
+          "enum": [
+            "Ketua TPPK",
+            "Sekretaris",
+            "Koordinator Pencegahan",
+            "Koordinator Penanganan",
+            "Anggota"
+          ]
+        },
+        "dutySummary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "position",
+        "element",
+        "roleInTeam",
+        "dutySummary",
+        "isActive",
+        "isPublic",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SchoolContent": {
+      "title": "SchoolContent",
+      "description": "Narasi dan foto resmi halaman Beranda, Sambutan Kepala Sekolah, Ringkasan, dan Pencegahan yang dikelola Admin.",
+      "type": "object",
+      "properties": {
+        "heroEyebrow": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "heroTitle": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "heroCaption": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "schoolPhotoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260000
+        },
+        "principalName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "principalTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "greetingOpening": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "greetingBody": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 4000
+        },
+        "closingQuote": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "principalPhotoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260000
+        },
+        "preventionTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "preventionBody": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "counselingPhotoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroEyebrow",
+        "heroTitle",
+        "heroSubtitle",
+        "heroCaption",
+        "schoolPhotoUrl",
+        "principalName",
+        "principalTitle",
+        "greetingOpening",
+        "greetingBody",
+        "closingQuote",
+        "principalPhotoUrl",
+        "preventionTitle",
+        "preventionBody",
+        "counselingPhotoUrl",
+        "isPublic",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil dasar pengguna tanpa PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Data PII pengguna terisolasi."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Daftar administrator TPPK terverifikasi."
+    },
+    "/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/IncidentReport" },
+      "description": "Laporan kasus kekerasan di UPT SD Negeri 029 Bentenna."
+    },
+    "/incidents/{incidentId}/actionLogs/{logId}": {
+      "schema": { "$ref": "#/entities/IncidentActionLog" },
+      "description": "Subkoleksi log tindak lanjut dan pendampingan per kasus."
+    },
+    "/preventionPrograms/{programId}": {
+      "schema": { "$ref": "#/entities/PreventionProgram" },
+      "description": "Program pencegahan dan edukasi anti-kekerasan sekolah."
+    },
+    "/tppkMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TppkMember" },
+      "description": "Struktur dan anggota Tim TPPK UPT SD Negeri 029 Bentenna."
+    },
+    "/schoolContent/{docId}": {
+      "schema": { "$ref": "#/entities/SchoolContent" },
+      "description": "Narasi dan foto halaman publik sekolah yang dikelola oleh admin."
+    }
+  }
+}
