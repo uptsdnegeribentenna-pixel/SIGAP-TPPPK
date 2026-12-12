@@ -12,7 +12,7 @@ import type {
 } from '../types/tppk';
 
 export const SCHOOL_NAME = 'UPT SD Negeri 029 Bentenna';
-export const ADMIN_EMAIL = 'utpsdnegeribentenna@gmail.com';
+export const ADMIN_EMAIL = 'uptsdnegeribentenna@gmail.com';
 
 export const VIOLENCE_CATEGORIES: ViolenceCategory[] = [
   'Kekerasan Fisik',

@@ -63,5 +63,5 @@ test('Dirty Dozen security invariants are enforced in firestore.rules', () => {
   assert.match(rules, /function isValidSchoolContent\(data\)/);
   assert.match(rules, /function isValidPhotoSource\(url\)/);
   // 11. Bootstrapped admin email matches school admin account
-  assert.match(rules, /request\.auth\.token\.email == 'utpsdnegeribentenna@gmail\.com'/);
+  assert.match(rules, /request\.auth\.token\.email == 'uptsdnegeribentenna@gmail\.com'/);
 });

@@ -129,6 +129,40 @@ export async function signInWithGoogle(): Promise<User> {
   return result.user;
 }
 
+export function formatFirebaseAuthError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const message = error instanceof Error ? error.message : String(error || '');
+
+  if (
+    code === 'auth/unauthorized-domain' ||
+    message.includes('auth/unauthorized-domain')
+  ) {
+    const host =
+      typeof window !== 'undefined' && window.location?.hostname
+        ? window.location.hostname
+        : 'domain aplikasi';
+    return `Domain "${host}" belum diizinkan di Firebase Authentication (Settings > Authorized domains).`;
+  }
+  if (
+    code === 'auth/popup-blocked' ||
+    message.includes('auth/popup-blocked')
+  ) {
+    return 'Popup login Google diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.';
+  }
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request' ||
+    message.includes('auth/popup-closed-by-user')
+  ) {
+    return 'Jendela login Google ditutup sebelum proses masuk selesai.';
+  }
+
+  return message || 'Login Google dibatalkan atau gagal.';
+}
+
 export async function signOutUser(): Promise<void> {
   await signOut(auth);
 }

@@ -35,6 +35,7 @@ import {
   ensureUserProfile,
   fetchSchoolContentFromFirestore,
   fetchTppkWorkspaceData,
+  formatFirebaseAuthError,
   isBootstrappedAdmin,
   saveSchoolContentToFirestore,
   seedSchoolDataInFirestore,
@@ -356,11 +357,7 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      setAuthError(
-        err instanceof Error
-          ? err.message
-          : 'Login Google dibatalkan atau gagal.'
-      );
+      setAuthError(formatFirebaseAuthError(err));
     }
   };
 
@@ -778,14 +775,21 @@ export default function App() {
                   <span>Keluar Akun</span>
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900 bg-white rounded-lg"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Masuk Akun Google</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={handleGoogleLogin}
+                    className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900 bg-white rounded-lg"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>Masuk Akun Google</span>
+                  </button>
+                  {authError && (
+                    <p className="text-xs text-red-300" role="alert">
+                      {authError}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </aside>
