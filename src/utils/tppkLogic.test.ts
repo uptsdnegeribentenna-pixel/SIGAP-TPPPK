@@ -32,12 +32,12 @@ const SAMPLE_INCIDENTS: IncidentReport[] = [
     category: 'Perundungan (Bullying)',
     urgency: 'Tinggi',
     status: 'Pemeriksaan & Pendampingan',
-    title: 'Ejekan berulang terhadap siswa kelas 4 di jam istirahat',
-    description: 'Siswa mengalami ejekan verbal berulang di area kantin selama tiga hari berturut-turut.',
+    title: 'Ejekan berulang terhadap murid kelas 4 di jam istirahat',
+    description: 'Murid mengalami ejekan verbal berulang di area kantin selama tiga hari berturut-turut.',
     location: 'Area Kantin Sekolah',
     incidentDate: '2026-12-05',
-    victimInfo: 'Siswa R (Kelas 4A)',
-    allegedPerpetratorInfo: 'Kelompok siswa kelas 5',
+    victimInfo: 'Murid R (Kelas 4A)',
+    allegedPerpetratorInfo: 'Kelompok murid kelas 5',
     assignedToName: 'Ibu Hj. Nurhayati, S.Pd',
     recoveryPlan: 'Konseling psikososial mingguan dan pengawasan wali kelas.',
     createdAtIso: '2026-12-05T09:15:00Z',
@@ -56,11 +56,11 @@ const SAMPLE_INCIDENTS: IncidentReport[] = [
     urgency: 'Sedang',
     status: 'Pemulihan & Selesai',
     title: 'Dorong-mendorong saat antre upacara bendera',
-    description: 'Terjadi aksi saling dorong yang menyebabkan siswa terjatuh dan lecet ringan di lutut.',
+    description: 'Terjadi aksi saling dorong yang menyebabkan murid terjatuh dan lecet ringan di lutut.',
     location: 'Lapangan Upacara',
     incidentDate: '2026-12-01',
-    victimInfo: 'Siswa A (Kelas 3B)',
-    allegedPerpetratorInfo: 'Siswa F (Kelas 3B)',
+    victimInfo: 'Murid A (Kelas 3B)',
+    allegedPerpetratorInfo: 'Murid F (Kelas 3B)',
     assignedToName: 'Bapak Muh. Ridwan, S.Pd',
     recoveryPlan: 'Mediasi orang tua dan pembinaan empati selesai dilaksanakan.',
     createdAtIso: '2026-12-01T08:00:00Z',
@@ -74,11 +74,11 @@ const SAMPLE_PROGRAMS: PreventionProgram[] = [
     id: 'prog-1',
     title: 'Deklarasi Sekolah Ramah Anak',
     category: 'Kampanye Sekolah Aman',
-    targetAudience: 'Seluruh Siswa Kelas 1–6',
+    targetAudience: 'Seluruh Murid Kelas 1–6',
     scheduleDate: '2026-12-15',
     coordinator: 'Ibu Hj. Nurhayati, S.Pd',
     status: 'Terjadwal',
-    description: 'Penandatanganan komitmen bersama anti-kekerasan oleh siswa, guru, dan komite sekolah.',
+    description: 'Penandatanganan komitmen bersama anti-kekerasan oleh murid, guru, dan komite sekolah.',
     isPublic: true,
     createdByUid: 'admin-1',
     createdAtIso: '2026-12-01T08:00:00Z',
@@ -88,7 +88,7 @@ const SAMPLE_PROGRAMS: PreventionProgram[] = [
 
 test('validateIncidentInput rejects empty required fields and accepts valid input', () => {
   const invalid = validateIncidentInput({
-    reporterRole: 'Siswa',
+    reporterRole: 'Murid',
     isConfidential: false,
     reporterName: '',
     category: '',
@@ -108,7 +108,7 @@ test('validateIncidentInput rejects empty required fields and accepts valid inpu
   assert.ok(invalid.errors.reporterName);
 
   const valid = validateIncidentInput({
-    reporterRole: 'Siswa',
+    reporterRole: 'Murid',
     isConfidential: true,
     reporterName: '',
     category: 'Perundungan (Bullying)',
@@ -117,7 +117,7 @@ test('validateIncidentInput rejects empty required fields and accepts valid inpu
     description: 'Kejadian terjadi saat jam istirahat kedua dan disaksikan dua teman sekelas.',
     location: 'Lorong Kelas 5',
     incidentDate: '2026-12-09',
-    victimInfo: 'Siswa K (Kelas 5A)',
+    victimInfo: 'Murid K (Kelas 5A)',
     allegedPerpetratorInfo: 'Belum diketahui',
   });
   assert.equal(valid.valid, true);

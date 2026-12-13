@@ -52,7 +52,7 @@ export function DashboardView({
                 Lingkungan Belajar Aman, Ramah Anak, dan Bebas Kekerasan
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-                Portal terpadu bagi siswa, orang tua, pendidik, dan komite sekolah untuk melaporkan insiden secara aman, memantau progres penanganan TPPK, serta mengelola program pencegahan di sekolah.
+                Portal terpadu bagi murid, orang tua, pendidik, dan komite sekolah untuk melaporkan insiden secara aman, memantau progres penanganan TPPK, serta mengelola program pencegahan di sekolah.
               </p>
             </div>
 

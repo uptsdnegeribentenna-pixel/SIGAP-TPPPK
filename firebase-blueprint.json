@@ -104,7 +104,7 @@
         },
         "reporterRole": {
           "type": "string",
-          "enum": ["Siswa", "Orang Tua / Wali", "Guru / Staf", "Saksi / Masyarakat"]
+          "enum": ["Murid", "Siswa", "Orang Tua / Wali", "Guru / Staf", "Saksi / Masyarakat"]
         },
         "isConfidential": {
           "type": "boolean"

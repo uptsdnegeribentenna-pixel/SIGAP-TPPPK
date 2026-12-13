@@ -579,7 +579,7 @@ export function PreventionAndTeamView({
                           targetAudience: e.target.value,
                         }))
                       }
-                      placeholder="Siswa Kelas 1–6"
+                      placeholder="Murid Kelas 1–6"
                       className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
                     />
                     {errors.targetAudience && (
@@ -651,7 +651,7 @@ export function PreventionAndTeamView({
                         description: e.target.value,
                       }))
                     }
-                    placeholder="Tujuan, metode kegiatan, dan hasil yang diharapkan bagi siswa..."
+                    placeholder="Tujuan, metode kegiatan, dan hasil yang diharapkan bagi murid..."
                     className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
                   />
                   {errors.description && (
@@ -1012,7 +1012,7 @@ export function PreventionAndTeamView({
               <ol className="space-y-2.5 text-sm text-slate-600 list-decimal list-inside leading-relaxed">
                 <li>Penerimaan aduan dan pencatatan kode tiket rahasia (maks. 1x24 jam).</li>
                 <li>Verifikasi awal dan pemetaan keamanan korban.</li>
-                <li>Pemeriksaan tertutup dan pendampingan psikososial siswa.</li>
+                <li>Pemeriksaan tertutup dan pendampingan psikososial murid.</li>
                 <li>Rekomendasi sanksi edukatif dan pembinaan kepada Kepala Sekolah.</li>
                 <li>Pemantauan pemulihan lingkungan belajar berkelanjutan.</li>
               </ol>

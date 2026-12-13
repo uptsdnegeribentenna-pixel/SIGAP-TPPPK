@@ -183,7 +183,11 @@ export function CaseManagementView({
                       <Lock className="w-3.5 h-3.5 text-teal-700" />
                     )}
                     <span>
-                      {selectedIncident.reporterName} ({selectedIncident.reporterRole})
+                      {selectedIncident.reporterName} (
+                      {selectedIncident.reporterRole === 'Siswa'
+                        ? 'Murid'
+                        : selectedIncident.reporterRole}
+                      )
                     </span>
                   </p>
                 </div>

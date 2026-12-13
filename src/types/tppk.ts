@@ -16,6 +16,7 @@ export type CaseStatus =
   | 'Pemulihan & Selesai';
 
 export type ReporterRole =
+  | 'Murid'
   | 'Siswa'
   | 'Orang Tua / Wali'
   | 'Guru / Staf'

@@ -28,7 +28,7 @@ interface ReportFormViewProps {
 }
 
 const REPORTER_ROLES: ReporterRole[] = [
-  'Siswa',
+  'Murid',
   'Orang Tua / Wali',
   'Guru / Staf',
   'Saksi / Masyarakat',
@@ -389,7 +389,7 @@ export function ReportFormView({
                 setForm((prev) => ({ ...prev, title: e.target.value }))
               }
               maxLength={FIELD_LIMITS.titleMax}
-              placeholder="Contoh: Perundungan verbal terhadap siswa kelas 5 di jam istirahat"
+              placeholder="Contoh: Perundungan verbal terhadap murid kelas 5 di jam istirahat"
               className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
             />
             {errors.title && (
@@ -465,7 +465,7 @@ export function ReportFormView({
                   setForm((prev) => ({ ...prev, victimInfo: e.target.value }))
                 }
                 maxLength={FIELD_LIMITS.victimInfoMax}
-                placeholder="Mis. Siswa R (Kelas 4A)"
+                placeholder="Mis. Murid R (Kelas 4A)"
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
               {errors.victimInfo && (
@@ -493,7 +493,7 @@ export function ReportFormView({
                   }))
                 }
                 maxLength={FIELD_LIMITS.perpetratorMax}
-                placeholder="Mis. Siswa kelas atas / belum diketahui"
+                placeholder="Mis. Murid kelas atas / belum diketahui"
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </div>
@@ -514,7 +514,7 @@ export function ReportFormView({
                 setForm((prev) => ({ ...prev, description: e.target.value }))
               }
               maxLength={FIELD_LIMITS.descriptionMax}
-              placeholder="Ceritakan urutan kejadian, waktu perkiraan, dampak yang dialami siswa, serta saksi yang mengetahui."
+              placeholder="Ceritakan urutan kejadian, waktu perkiraan, dampak yang dialami murid, serta saksi yang mengetahui."
               className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700"
             />
             <div className="flex items-center justify-between text-xs text-slate-500">
@@ -569,7 +569,7 @@ export function ReportFormView({
               2. Laporan langsung ditinjau oleh Ketua dan Koordinator Penanganan TPPK {SCHOOL_NAME}.
             </li>
             <li>
-              3. Pendampingan psikososial diutamakan agar siswa tetap merasa aman bersekolah.
+              3. Pendampingan psikososial diutamakan agar murid tetap merasa aman bersekolah.
             </li>
           </ul>
         </div>

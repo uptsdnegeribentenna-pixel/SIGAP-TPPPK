@@ -134,7 +134,7 @@ export function validateIncidentInput(input: NewIncidentInput): {
 
   const victimInfo = input.victimInfo.trim();
   if (victimInfo.length < FIELD_LIMITS.victimInfoMin) {
-    errors.victimInfo = 'Masukkan identitas atau inisial korban (mis. Siswa Kelas 4).';
+    errors.victimInfo = 'Masukkan identitas atau inisial korban (mis. Murid Kelas 4).';
   } else if (victimInfo.length > FIELD_LIMITS.victimInfoMax) {
     errors.victimInfo = `Identitas korban maksimal ${FIELD_LIMITS.victimInfoMax} karakter.`;
   }
@@ -184,7 +184,7 @@ export function validatePreventionProgramInput(input: NewPreventionProgramInput)
     errors.category = 'Pilih kategori program pencegahan.';
   }
   if (input.targetAudience.trim().length < FIELD_LIMITS.programAudienceMin) {
-    errors.targetAudience = 'Isi sasaran program (mis. Seluruh Siswa Kelas 1–6).';
+    errors.targetAudience = 'Isi sasaran program (mis. Seluruh Murid Kelas 1–6).';
   }
   if (!DATE_ISO_REGEX.test(input.scheduleDate.trim())) {
     errors.scheduleDate = 'Tanggal pelaksanaan tidak valid.';
@@ -441,7 +441,7 @@ export const DEFAULT_SCHOOL_CONTENT: SchoolSiteContent = {
   heroEyebrow: `Beranda Resmi · ${SCHOOL_NAME}`,
   heroTitle:
     'Bersama Mewujudkan Sekolah Ramah Anak dan Bebas Tindak Kekerasan',
-  heroSubtitle: `Selamat datang di sistem manajemen, pelaporan, dan penanggulangan tindak kekerasan ${SCHOOL_NAME}. Setiap laporan ditangani secara rahasia, objektif, dan berorientasi pada pemulihan peserta didik.`,
+  heroSubtitle: `Selamat datang di sistem manajemen, pelaporan, dan penanggulangan tindak kekerasan ${SCHOOL_NAME}. Setiap laporan ditangani secara rahasia, objektif, dan berorientasi pada pemulihan murid.`,
   heroCaption: `${SCHOOL_NAME} · Mengacu Permendikbudristek No. 46 Tahun 2023`,
   schoolPhotoUrl: DEFAULT_SCHOOL_PHOTO_URL,
   principalName: 'Kepala UPT SD Negeri 029 Bentenna',
@@ -449,8 +449,8 @@ export const DEFAULT_SCHOOL_CONTENT: SchoolSiteContent = {
   greetingOpening:
     'Assalamu’alaikum Warahmatullahi Wabarakatuh, Salam Sejahtera untuk kita semua.',
   greetingBody: [
-    'Puji syukur kita panjatkan ke hadirat Tuhan Yang Maha Esa atas rahmat dan bimbingan-Nya sehingga UPT SD Negeri 029 Bentenna terus berkomitmen menghadirkan lingkungan belajar yang aman, nyaman, inklusif, dan ramah bagi seluruh peserta didik.',
-    'Sekolah dasar adalah rumah kedua tempat anak-anak kita bertumbuh, belajar saling menghargai, dan membangun karakter. Oleh karena itu, segala bentuk perundungan, kekerasan fisik maupun psikis, diskriminasi, dan intimidasi tidak memiliki tempat di lingkungan sekolah kita. Melalui sistem SIGAP TPPK ini, seluruh warga sekolah—siswa, orang tua/wali, guru, dan komite sekolah—memiliki saluran pelaporan yang aman, terjaga kerahasiaannya, dan dapat dipantau secara transparan.',
+    'Puji syukur kita panjatkan ke hadirat Tuhan Yang Maha Esa atas rahmat dan bimbingan-Nya sehingga UPT SD Negeri 029 Bentenna terus berkomitmen menghadirkan lingkungan belajar yang aman, nyaman, inklusif, dan ramah bagi seluruh murid.',
+    'Sekolah dasar adalah rumah kedua tempat anak-anak kita bertumbuh, belajar saling menghargai, dan membangun karakter. Oleh karena itu, segala bentuk perundungan, kekerasan fisik maupun psikis, diskriminasi, dan intimidasi tidak memiliki tempat di lingkungan sekolah kita. Melalui sistem SIGAP TPPK ini, seluruh warga sekolah—murid, orang tua/wali, guru, dan komite sekolah—memiliki saluran pelaporan yang aman, terjaga kerahasiaannya, dan dapat dipantau secara transparan.',
     'Tim Pencegahan dan Penanganan Kekerasan (TPPK) UPT SD Negeri 029 Bentenna bekerja mengacu pada Permendikbudristek Nomor 46 Tahun 2023 dengan mengedepankan prinsip kehati-hatian, perlindungan korban, keadilan edukatif, serta pemulihan psikososial anak. Mari kita bergandengan tangan menjaga putra-putri kita agar dapat belajar dengan gembira tanpa rasa takut.',
   ].join('\n\n'),
   closingQuote:

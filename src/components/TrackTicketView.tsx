@@ -256,7 +256,7 @@ export function TrackTicketView({
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 {matchedIncident.recoveryPlan ||
-                  'Tim TPPK sedang menyusun asesmen awal dan rencana pendampingan bagi siswa terdampak.'}
+                  'Tim TPPK sedang menyusun asesmen awal dan rencana pendampingan bagi murid terdampak.'}
               </p>
             </div>
           </div>

@@ -85,7 +85,7 @@ service cloud.firestore {
         data.trackingPin.matches('^[0-9]{4,8}$') &&
         data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
         data.reporterUid.matches('^[a-zA-Z0-9_\\-]+$') &&
-        data.reporterRole in ['Siswa', 'Orang Tua / Wali', 'Guru / Staf', 'Saksi / Masyarakat'] &&
+        data.reporterRole in ['Murid', 'Siswa', 'Orang Tua / Wali', 'Guru / Staf', 'Saksi / Masyarakat'] &&
         data.isConfidential is bool &&
         data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120 &&
         data.category in [
