@@ -49,6 +49,7 @@ import {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+auth.languageCode = 'id';
 
 export enum OperationType {
   CREATE = 'create',
@@ -156,13 +157,81 @@ export function formatFirebaseAuthError(error: unknown): string {
   }
   if (
     code === 'auth/popup-closed-by-user' ||
-    code === 'auth/cancelled-popup-request' ||
     message.includes('auth/popup-closed-by-user')
   ) {
-    return 'Jendela login Google ditutup sebelum proses masuk selesai.';
+    return 'Jendela login Google ditutup sebelum proses masuk selesai. Silakan coba lagi.';
+  }
+  if (
+    code === 'auth/cancelled-popup-request' ||
+    message.includes('auth/cancelled-popup-request')
+  ) {
+    return 'Permintaan login sebelumnya dibatalkan karena ada klik ganda. Silakan klik Masuk Akun Google satu kali.';
+  }
+  if (
+    code === 'auth/operation-not-supported-in-this-environment' ||
+    message.includes('auth/operation-not-supported-in-this-environment')
+  ) {
+    return 'Browser atau tampilan aplikasi ini tidak mendukung login popup Google. Buka aplikasi langsung melalui Chrome atau Safari terbaru.';
+  }
+  if (
+    code === 'auth/web-storage-unsupported' ||
+    message.includes('auth/web-storage-unsupported')
+  ) {
+    return 'Penyimpanan browser atau cookie pihak ketiga diblokir. Aktifkan cookie/penyimpanan situs lalu coba masuk lagi.';
+  }
+  if (
+    code === 'auth/network-request-failed' ||
+    message.includes('auth/network-request-failed')
+  ) {
+    return 'Koneksi jaringan terputus saat menghubungi layanan login Google. Periksa internet Anda lalu coba lagi.';
+  }
+  if (
+    code === 'auth/operation-not-allowed' ||
+    message.includes('auth/operation-not-allowed')
+  ) {
+    return 'Metode login Google belum diaktifkan di Firebase Console (Authentication > Sign-in method).';
+  }
+  if (
+    code === 'auth/user-disabled' ||
+    message.includes('auth/user-disabled')
+  ) {
+    return 'Akun Google ini dinonaktifkan pada proyek Firebase.';
+  }
+  if (
+    code === 'auth/internal-error' ||
+    message.includes('auth/internal-error')
+  ) {
+    return 'Terjadi kendala sementara pada jendela login Google. Pastikan cookie pihak ketiga aktif atau coba buka di browser Chrome/Safari.';
   }
 
   return message || 'Login Google dibatalkan atau gagal.';
+}
+
+export function formatCloudErrorForUi(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error || '');
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      path?: string | null;
+    };
+    const inner = parsed.error || raw;
+    if (inner.includes('Quota exceeded')) {
+      return 'Kuota harian database Firebase sedang habis. Data akan kembali normal setelah reset harian.';
+    }
+    if (inner.includes('the client is offline')) {
+      return 'Tidak dapat terhubung ke database sekolah. Periksa koneksi internet Anda lalu muat ulang halaman.';
+    }
+    if (inner.includes('Missing or insufficient permissions')) {
+      const target = parsed.path ? ` (${parsed.path})` : '';
+      return `Akun berhasil masuk, namun akses database ditolak${target}. Pastikan Anda masuk menggunakan akun admin yang terverifikasi (${ADMIN_EMAIL}).`;
+    }
+    if (inner.includes('requires an index')) {
+      return 'Akun berhasil masuk, namun query database memerlukan indeks Firestore. Hubungi admin proyek Firebase.';
+    }
+    return `Gagal memuat data cloud: ${inner}`;
+  } catch {
+    return formatFirebaseAuthError(error);
+  }
 }
 
 export async function signOutUser(): Promise<void> {
@@ -194,10 +263,19 @@ export async function ensureUserProfile(user: User): Promise<{
       ? 'admin'
       : 'pelapor';
 
+    const safeDisplayName = sanitizeText(
+      (user.displayName || '').trim() || 'Pengguna Sekolah',
+      120
+    );
+    const safeEmail = sanitizeText(
+      (user.email || '').trim() || 'unknown@school.local',
+      160
+    );
+
     if (!snap.exists()) {
       await setDoc(userRef, {
         uid: user.uid,
-        displayName: sanitizeText(user.displayName || 'Pengguna Sekolah', 120),
+        displayName: safeDisplayName,
         role,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -219,7 +297,7 @@ export async function ensureUserProfile(user: User): Promise<{
       privateRef,
       {
         uid: user.uid,
-        email: sanitizeText(user.email || 'unknown@school.local', 160),
+        email: safeEmail,
         updatedAt: serverTimestamp(),
       },
       { merge: true }

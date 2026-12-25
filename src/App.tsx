@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ClipboardList,
@@ -37,6 +37,7 @@ import {
   ensureUserProfile,
   fetchSchoolContentFromFirestore,
   fetchTppkWorkspaceData,
+  formatCloudErrorForUi,
   formatFirebaseAuthError,
   isBootstrappedAdmin,
   saveSchoolContentToFirestore,
@@ -270,6 +271,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<'admin' | 'tppk' | 'guru' | 'pelapor'>('pelapor');
   const [authError, setAuthError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(true);
 
   const [incidents, setIncidents] = useState<IncidentReport[]>(() => loadLocalWorkspace().incidents);
@@ -282,6 +284,10 @@ export default function App() {
     pin: string;
   }>({ code: '', pin: '' });
   const [seedingCloud, setSeedingCloud] = useState(false);
+
+  const pendingLoginRedirectRef = useRef(false);
+  const lastHandledUidRef = useRef<string | null>(null);
+  const inFlightSyncUidRef = useRef<string | null>(null);
 
   const isAdminUser = userRole === 'admin' || isBootstrappedAdmin(user);
   const canManageContent = user ? isAdminUser : previewRole === 'admin';
@@ -310,27 +316,54 @@ export default function App() {
     }
   }, []);
 
+  const syncSignedInUser = useCallback(
+    async (nextUser: User) => {
+      if (inFlightSyncUidRef.current === nextUser.uid) {
+        return;
+      }
+      if (
+        lastHandledUidRef.current === nextUser.uid &&
+        !pendingLoginRedirectRef.current
+      ) {
+        return;
+      }
+      inFlightSyncUidRef.current = nextUser.uid;
+      lastHandledUidRef.current = nextUser.uid;
+      setAuthError('');
+      try {
+        const profile = await ensureUserProfile(nextUser);
+        setUserRole(profile.role);
+        const adminFlag =
+          profile.role === 'admin' || isBootstrappedAdmin(nextUser);
+        await loadCloudData(nextUser, adminFlag);
+        if (pendingLoginRedirectRef.current) {
+          pendingLoginRedirectRef.current = false;
+          setActiveTab('ringkasan');
+          setMobileNavOpen(false);
+        }
+      } catch (err) {
+        lastHandledUidRef.current = null;
+        pendingLoginRedirectRef.current = false;
+        setAuthError(formatCloudErrorForUi(err));
+        setIsLoadingData(false);
+      } finally {
+        if (inFlightSyncUidRef.current === nextUser.uid) {
+          inFlightSyncUidRef.current = null;
+        }
+      }
+    },
+    [loadCloudData]
+  );
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
 
       if (nextUser) {
-        try {
-          const profile = await ensureUserProfile(nextUser);
-          setUserRole(profile.role);
-          const adminFlag =
-            profile.role === 'admin' || isBootstrappedAdmin(nextUser);
-          await loadCloudData(nextUser, adminFlag);
-        } catch (err) {
-          setAuthError(
-            err instanceof Error
-              ? err.message
-              : 'Gagal memuat data akun sekolah.'
-          );
-          setIsLoadingData(false);
-        }
+        await syncSignedInUser(nextUser);
       } else {
+        lastHandledUidRef.current = null;
         const local = loadLocalWorkspace();
         setIncidents(local.incidents);
         setPrograms(local.programs);
@@ -342,7 +375,7 @@ export default function App() {
     });
 
     return unsubscribe;
-  }, [loadCloudData]);
+  }, [syncSignedInUser]);
 
   // Keep local preview workspace synchronized when unauthenticated
   useEffect(() => {
@@ -358,15 +391,27 @@ export default function App() {
   }, [authReady, user, siteContent]);
 
   const handleGoogleLogin = async () => {
+    if (isSigningIn) return;
     setAuthError('');
+    setIsSigningIn(true);
+    pendingLoginRedirectRef.current = true;
     try {
-      await signInWithGoogle();
+      const signedInUser = await signInWithGoogle();
+      setUser(signedInUser);
+      setAuthReady(true);
+      await syncSignedInUser(signedInUser);
     } catch (err) {
+      pendingLoginRedirectRef.current = false;
       setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
   const handleLogout = async () => {
+    setAuthError('');
+    pendingLoginRedirectRef.current = false;
+    lastHandledUidRef.current = null;
     await signOutUser();
   };
 
@@ -719,6 +764,11 @@ export default function App() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Keluar Akun</span>
               </button>
+              {authError && (
+                <p className="text-xs text-red-300 break-words" role="alert">
+                  {authError}
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -758,13 +808,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleGoogleLogin}
-                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900 bg-white rounded-lg hover:bg-slate-100 transition-colors"
+                disabled={isSigningIn}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900 bg-white rounded-lg hover:bg-slate-100 disabled:opacity-60 transition-colors"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Masuk Akun Google</span>
+                <span>{isSigningIn ? 'Memproses masuk...' : 'Masuk Akun Google'}</span>
               </button>
               {authError && (
-                <p className="text-xs text-red-300" role="alert">
+                <p className="text-xs text-red-300 break-words" role="alert">
                   {authError}
                 </p>
               )}
@@ -848,26 +899,59 @@ export default function App() {
                 </div>
               )}
               {user ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-slate-800 rounded-lg"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Keluar Akun</span>
-                </button>
+                <div className="space-y-2.5">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold text-white truncate">
+                      {user.displayName || user.email}
+                    </p>
+                    <p className="text-xs text-teal-300">
+                      {isAdminUser
+                        ? 'Admin / Ketua TPPK · Cloud'
+                        : 'Pelapor Terverifikasi · Cloud'}
+                    </p>
+                  </div>
+                  {isAdminUser && incidents.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={handleSeedCloudData}
+                      disabled={seedingCloud}
+                      className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-teal-100 bg-teal-800/70 rounded-lg"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      <span>
+                        {seedingCloud ? 'Memuat...' : 'Muat Data Contoh Sekolah'}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-200 bg-slate-800 rounded-lg"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Keluar Akun</span>
+                  </button>
+                  {authError && (
+                    <p className="text-xs text-red-300 break-words" role="alert">
+                      {authError}
+                    </p>
+                  )}
+                </div>
               ) : (
                 <>
                   <button
                     type="button"
                     onClick={handleGoogleLogin}
-                    className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900 bg-white rounded-lg"
+                    disabled={isSigningIn}
+                    className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-900 bg-white rounded-lg disabled:opacity-60"
                   >
                     <LogIn className="w-3.5 h-3.5" />
-                    <span>Masuk Akun Google</span>
+                    <span>
+                      {isSigningIn ? 'Memproses masuk...' : 'Masuk Akun Google'}
+                    </span>
                   </button>
                   {authError && (
-                    <p className="text-xs text-red-300" role="alert">
+                    <p className="text-xs text-red-300 break-words" role="alert">
                       {authError}
                     </p>
                   )}
@@ -927,6 +1011,23 @@ export default function App() {
         </header>
 
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+          {authError && (
+            <div
+              role="alert"
+              className="mb-6 flex items-start justify-between gap-3 px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl"
+            >
+              <span className="leading-relaxed break-words">{authError}</span>
+              <button
+                type="button"
+                aria-label="Tutup pesan kendala login"
+                onClick={() => setAuthError('')}
+                className="p-1 text-red-600 hover:text-red-800 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           {activeTab === 'beranda' && (
             <HomeView
               incidents={incidents}
